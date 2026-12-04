@@ -1,0 +1,42 @@
+{"q": "Show all hospitals", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='hospital'"}
+{"q": "Ranchi ke saare schools dikhao", "lang": "hinglish", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='school'"}
+{"q": "सभी अस्पताल दिखाओ", "lang": "hi", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='hospital'"}
+{"q": "Show all pharmacies", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='pharmacy'"}
+{"q": "Saare banks dikhao", "lang": "hinglish", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='bank'"}
+{"q": "बस स्टेशन कहाँ हैं", "lang": "hi", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='bus_station'"}
+{"q": "Show police stations", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='police'"}
+{"q": "Petrol pumps dikhao", "lang": "hinglish", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='fuel'"}
+{"q": "Show all colleges and universities", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity IN ('college','university')"}
+{"q": "Show all places of worship", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='place_of_worship'"}
+{"q": "Clinics dikhao", "lang": "hinglish", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='clinic'"}
+{"q": "Show restaurants", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='restaurant'"}
+{"q": "Hospitals whose name contains Medical", "lang": "en", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='hospital' AND name ILIKE '%medical%'"}
+{"q": "Schools jinke naam mein Public hai", "lang": "hinglish", "type": "filter", "gold_sql": "SELECT name, geom FROM places WHERE amenity='school' AND name ILIKE '%public%'"}
+{"q": "How many hospitals are there?", "lang": "en", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='hospital'"}
+{"q": "Kitne ATM hain?", "lang": "hinglish", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='atm'"}
+{"q": "कितने स्कूल हैं?", "lang": "hi", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='school'"}
+{"q": "Kitne pharmacies hain?", "lang": "hinglish", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='pharmacy'"}
+{"q": "How many banks are there?", "lang": "en", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='bank'"}
+{"q": "Total kitne police station hain?", "lang": "hinglish", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='police'"}
+{"q": "How many restaurants?", "lang": "en", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='restaurant'"}
+{"q": "How many colleges are there?", "lang": "en", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM places WHERE amenity='college'"}
+{"q": "How many admin areas are there?", "lang": "en", "type": "count", "gold_sql": "SELECT COUNT(*) AS total FROM admin_areas"}
+{"q": "Count of each amenity type", "lang": "en", "type": "aggregate", "gold_sql": "SELECT amenity, COUNT(*) AS total FROM places GROUP BY amenity"}
+{"q": "Schools within 1 km of a hospital", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='hospital' AND ST_DWithin(x.geom_m, y.geom_m, 1000) WHERE x.amenity='school'"}
+{"q": "Pharmacies within 300 m of a hospital", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='hospital' AND ST_DWithin(x.geom_m, y.geom_m, 300) WHERE x.amenity='pharmacy'"}
+{"q": "Banks within 500 m of a bus station", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='bus_station' AND ST_DWithin(x.geom_m, y.geom_m, 500) WHERE x.amenity='bank'"}
+{"q": "ATMs within 200 m of a bank", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='bank' AND ST_DWithin(x.geom_m, y.geom_m, 200) WHERE x.amenity='atm'"}
+{"q": "Hospital ke 500 m ke andar pharmacy dikhao", "lang": "hinglish", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='hospital' AND ST_DWithin(x.geom_m, y.geom_m, 500) WHERE x.amenity='pharmacy'"}
+{"q": "अस्पताल के 1 km के अंदर स्कूल दिखाओ", "lang": "hi", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='hospital' AND ST_DWithin(x.geom_m, y.geom_m, 1000) WHERE x.amenity='school'"}
+{"q": "Restaurants within 300 m of a college", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='college' AND ST_DWithin(x.geom_m, y.geom_m, 300) WHERE x.amenity='restaurant'"}
+{"q": "Petrol pumps within 1 km of a police station", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='police' AND ST_DWithin(x.geom_m, y.geom_m, 1000) WHERE x.amenity='fuel'"}
+{"q": "Colleges within 2 km of a bus station", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='bus_station' AND ST_DWithin(x.geom_m, y.geom_m, 2000) WHERE x.amenity='college'"}
+{"q": "Clinics within 500 m of a hospital", "lang": "en", "type": "proximity", "gold_sql": "SELECT DISTINCT x.name, x.geom FROM places x JOIN places y ON y.amenity='hospital' AND ST_DWithin(x.geom_m, y.geom_m, 500) WHERE x.amenity='clinic'"}
+{"q": "Hospitals more than 500 m away from any primary road", "lang": "en", "type": "negation", "gold_sql": "SELECT h.name, h.geom FROM places h WHERE h.amenity='hospital' AND NOT EXISTS (SELECT 1 FROM roads r WHERE r.highway='primary' AND ST_DWithin(h.geom_m, r.geom_m, 500))"}
+{"q": "Schools more than 1 km away from any hospital", "lang": "en", "type": "negation", "gold_sql": "SELECT x.name, x.geom FROM places x WHERE x.amenity='school' AND NOT EXISTS (SELECT 1 FROM places y WHERE y.amenity='hospital' AND ST_DWithin(x.geom_m, y.geom_m, 1000))"}
+{"q": "Wo hospitals dikhao jinke 200 m mein koi pharmacy nahi hai", "lang": "hinglish", "type": "negation", "gold_sql": "SELECT x.name, x.geom FROM places x WHERE x.amenity='hospital' AND NOT EXISTS (SELECT 1 FROM places y WHERE y.amenity='pharmacy' AND ST_DWithin(x.geom_m, y.geom_m, 200))"}
+{"q": "Banks that have no ATM within 100 m", "lang": "en", "type": "negation", "gold_sql": "SELECT x.name, x.geom FROM places x WHERE x.amenity='bank' AND NOT EXISTS (SELECT 1 FROM places y WHERE y.amenity='atm' AND ST_DWithin(x.geom_m, y.geom_m, 100))"}
+{"q": "Show all primary roads", "lang": "en", "type": "roads", "gold_sql": "SELECT name, geom FROM roads WHERE highway='primary'"}
+{"q": "How many primary road segments are there?", "lang": "en", "type": "roads", "gold_sql": "SELECT COUNT(*) AS total FROM roads WHERE highway='primary'"}
+{"q": "Total length of all trunk roads in km", "lang": "en", "type": "roads", "gold_sql": "SELECT SUM(length_m)/1000 AS km FROM roads WHERE highway='trunk'"}
+{"q": "Hospitals within 200 m of a primary road", "lang": "en", "type": "roads", "gold_sql": "SELECT h.name, h.geom FROM places h WHERE h.amenity='hospital' AND EXISTS (SELECT 1 FROM roads r WHERE r.highway='primary' AND ST_DWithin(h.geom_m, r.geom_m, 200))"}

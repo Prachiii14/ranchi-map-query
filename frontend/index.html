@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranchi Map Query</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#f6f7f4; --ink:#1d2a24; --muted:#5d6b64; --line:#d5dad4; --accent:#1f6f54; --soft:#e6efe9; --code:#ffffff; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { font-family:"Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); display:grid; grid-template-columns:400px 1fr; }
+  #bar { position:fixed; top:0; left:0; height:3px; width:0; z-index:2000; background:linear-gradient(90deg,#1f6f54,#2fb585,#e5484d,#f08a24,#1c9ad6); }
+  #bar.run { width:85%; transition:width 6s cubic-bezier(.1,.7,.2,1); }
+  #bar.done { width:100%; opacity:0; transition:width .2s, opacity .5s .2s; }
+  aside { padding:20px; overflow-y:auto; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:14px; }
+  h1 { font-size:22px; margin:0; letter-spacing:-.3px; }
+  .sub { margin:4px 0 0; color:var(--muted); font-size:13.5px; }
+  .box { position:relative; }
+  textarea { width:100%; height:84px; padding:12px 50px 12px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; resize:none; }
+  .icon-btn { border:0; border-radius:8px; width:36px; height:36px; font-size:16px; cursor:pointer; background:var(--soft); color:var(--ink); }
+  #mic { position:absolute; right:8px; top:8px; }
+  #mic.on { background:#e5484d; color:#fff; animation:pulse 1.1s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 8px rgba(229,72,77,.22); } }
+  .row { display:flex; gap:8px; }
+  select { padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; }
+  #go { flex:1; padding:11px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; box-shadow:0 6px 16px rgba(31,111,84,.28); transition:transform .15s; }
+  #go:hover { transform:translateY(-1px); }
+  #go:disabled { opacity:.65; cursor:wait; }
+  button:focus-visible, textarea:focus-visible, select:focus-visible, li:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { font-size:12px; padding:5px 10px; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); cursor:pointer; transition:transform .15s, background .15s; }
+  .chip:hover { background:var(--soft); transform:translateY(-1px); }
+  #status { font-size:13px; color:var(--muted); min-height:18px; }
+  #status.err { color:#d03a3f; }
+  .stat { font-size:52px; font-weight:800; line-height:1; letter-spacing:-1.5px; color:var(--accent); }
+  h3 { font-size:13px; margin:0 0 6px; color:var(--muted); font-weight:600; }
+  #results { list-style:none; margin:0; padding:0; max-height:210px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  #results li { display:flex; align-items:center; gap:10px; padding:8px 12px; font-size:13px; border-bottom:1px solid var(--line); cursor:pointer; }
+  #results li:last-child { border-bottom:0; }
+  #results li:hover { background:var(--soft); }
+  #results i, #legend i { width:10px; height:10px; border-radius:50%; background:var(--c); flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--c); }
+  .sqlwrap { position:relative; }
+  pre { margin:0; background:var(--code); border:1px solid var(--line); border-radius:10px; padding:12px; font:12px Consolas, monospace; white-space:pre-wrap; word-break:break-word; }
+  #copy { position:absolute; right:8px; top:8px; font-size:11px; padding:4px 9px; border:0; border-radius:6px; background:var(--soft); color:var(--ink); cursor:pointer; }
+  #hist button { display:block; width:100%; text-align:left; background:none; border:0; color:var(--ink); font:inherit; font-size:13px; padding:4px 0; cursor:pointer; opacity:.85; }
+  #hist button:hover { color:var(--accent); }
+  #mapwrap { position:relative; height:100%; }
+  #map { height:100%; }
+  #legend { position:absolute; z-index:1000; right:14px; bottom:26px; padding:10px 14px; border-radius:12px; background:rgba(255,255,255,.94); border:1px solid var(--line); box-shadow:0 6px 20px rgba(0,0,0,.12); font-size:12.5px; display:none; }
+  #legend div { display:flex; align-items:center; gap:9px; padding:3px 0; }
+  .chip[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .ctx { cursor:pointer; background:var(--soft); }
+  #dlbox { display:flex; gap:6px; align-items:center; font-size:12.5px; color:var(--muted); }
+  .me { width:16px; height:16px; border-radius:50%; background:#2f6bff; border:3px solid #fff; box-shadow:0 0 0 6px rgba(47,107,255,.25), 0 2px 6px rgba(0,0,0,.3); }
+  .hidden { display:none !important; }
+
+  /* animated pins */
+  .pin { position:relative; display:block; width:16px; height:16px; border-radius:50%; background:var(--c); border:3px solid #fff;
+    box-shadow:0 3px 8px rgba(0,0,0,.35); animation:drop .55s cubic-bezier(.3,1.6,.5,1) both; animation-delay:var(--d); }
+  .pin::after { content:""; position:absolute; inset:-7px; border-radius:50%; border:2px solid var(--c); opacity:0; animation:ring 1.6s ease-out 2 both; animation-delay:calc(var(--d) + .3s); }
+  @keyframes drop { from { transform:translateY(-30px) scale(0); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes ring { from { transform:scale(.6); opacity:.9; } to { transform:scale(2.4); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { .pin, #mic.on { animation:none; } .pin::after { display:none; } }
+  @media (max-width:820px) { body { grid-template-columns:1fr; grid-template-rows:auto 60vh; } aside { border-right:0; } }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<aside>
+  <div>
+    <h1>Ranchi Map Query</h1>
+    <p class="sub">Ask in Hindi, English or Hinglish. The answer appears on the map.</p>
+  </div>
+  <div class="box">
+    <textarea id="q" placeholder="e.g. Main road se 500 m door hospitals dikhao"></textarea>
+    <button class="icon-btn" id="mic" title="Speak your question" aria-label="Speak your question">🎤</button>
+  </div>
+  <div class="row">
+    <select id="lang" aria-label="Voice language"><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
+    <button id="go">Show on map</button>
+  </div>
+  <div class="chips">
+    <button class="chip" id="near" aria-pressed="false">📍 Use my location</button>
+    <button class="chip ctx hidden" id="ctx" title="Click to forget earlier questions"></button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="status"></div>
+  <div id="statbox" class="stat hidden"></div>
+  <div id="resbox" class="hidden"><h3>Results (click to zoom)</h3><ul id="results"></ul></div>
+  <div id="dlbox" class="hidden">Download: <button class="chip" id="dlg">GeoJSON</button><button class="chip" id="dlc">CSV</button></div>
+  <div id="sqlbox" class="hidden"><h3>Generated SQL</h3><div class="sqlwrap"><pre id="sql"></pre><button id="copy">Copy</button></div></div>
+  <div id="histbox" class="hidden"><h3>Recent questions</h3><div id="hist"></div></div>
+</aside>
+<div id="mapwrap"><div id="map"></div><div id="legend"></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const EXAMPLES = ["Ranchi ke saare hospitals", "Schools within 1 km of a hospital", "Kitne ATM hain?",
+  "Pharmacies within 300 m of a hospital", "Main road se 500 m door hospitals", "Banks near a bus station"];
+const COLORS = { hospital:'#e5484d', clinic:'#f06a8d', pharmacy:'#f08a24', school:'#1c9ad6', college:'#3b6fd4', university:'#6b4fd8',
+  bank:'#d9a200', atm:'#e8b923', restaurant:'#e5642c', fuel:'#6b7a90', police:'#2f55c8', bus_station:'#1ca37a',
+  place_of_worship:'#a35bd1', marketplace:'#d98a3a' };
+const DEFAULT_C = '#1f6f54';
+const colorOf = p => COLORS[p.amenity] || DEFAULT_C;
+
+const map = L.map('map').setView([23.3441, 85.3096], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }).addTo(map);
+let layer, history = [], chat = [], useLoc = false, myPos = null, myMarker = null, last = null;
+
+EXAMPLES.forEach(t => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => { $('q').value = t; ask(); }; $('chips').appendChild(b); });
+
+// voice
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+if (!SR) { $('mic').classList.add('hidden'); $('lang').classList.add('hidden'); }
+$('mic').onclick = () => {
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = $('lang').value; rec.interimResults = true; $('mic').classList.add('on');
+  rec.onresult = e => { $('q').value = Array.from(e.results).map(r => r[0].transcript).join(' '); };
+  rec.onerror = () => setStatus('Could not hear you. Check the microphone permission.', true);
+  rec.onend = () => { $('mic').classList.remove('on'); rec = null; if ($('q').value.trim()) ask(); };
+  rec.start();
+};
+
+function showCtx() {
+  $('ctx').classList.toggle('hidden', !chat.length);
+  $('ctx').textContent = 'Following up on ' + chat.length + ' earlier question' + (chat.length === 1 ? '' : 's') + ' ✕';
+}
+$('ctx').onclick = () => { chat = []; showCtx(); setStatus('Started a fresh conversation.'); };
+
+$('near').onclick = () => {
+  if (useLoc) { useLoc = false; $('near').setAttribute('aria-pressed', 'false'); if (myMarker) { map.removeLayer(myMarker); myMarker = null; } return; }
+  if (!navigator.geolocation) { setStatus('This browser cannot share location.', true); return; }
+  setStatus('Finding your location…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    myPos = { lat:pos.coords.latitude, lng:pos.coords.longitude }; useLoc = true;
+    $('near').setAttribute('aria-pressed', 'true');
+    if (myMarker) map.removeLayer(myMarker);
+    myMarker = L.marker([myPos.lat, myPos.lng], { icon:L.divIcon({ className:'', iconSize:[16,16], html:'<span class="me"></span>' }), zIndexOffset:1000 }).addTo(map).bindPopup('You are here');
+    map.flyTo([myPos.lat, myPos.lng], 14, { duration:1.2 });
+    setStatus('Location on. Try “mere paas ka nearest hospital”.');
+  }, () => setStatus('Location permission was denied.', true), { enableHighAccuracy:true, timeout:10000 });
+};
+
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$('dlg').onclick = () => last && download('result.geojson', JSON.stringify(last.geojson), 'application/geo+json');
+$('dlc').onclick = () => {
+  if (!last || !last.rows.length) return;
+  const cols = Object.keys(last.rows[0]), esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [cols.join(','), ...last.rows.map(r => cols.map(c => esc(r[c])).join(','))];
+  download('result.csv', '\ufeff' + lines.join('\n'), 'text/csv');
+};
+
+function setStatus(t, err) { $('status').textContent = t; $('status').classList.toggle('err', !!err); }
+$('copy').onclick = () => { navigator.clipboard.writeText($('sql').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1200); };
+$('go').onclick = ask;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
+
+function addHistory(q) {
+  history = [q, ...history.filter(x => x !== q)].slice(0, 5);
+  $('hist').replaceChildren(...history.map(h => { const b = document.createElement('button'); b.textContent = h; b.onclick = () => { $('q').value = h; ask(); }; return b; }));
+  $('histbox').classList.remove('hidden');
+}
+function countUp(el, to) {
+  const t0 = performance.now(), dur = 800;
+  (function step(t) { const k = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(to * e).toLocaleString('en-IN'); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+function progress(on) { const b = $('bar'); b.className = ''; void b.offsetWidth; b.className = on ? 'run' : 'done'; }
+function legend(feats) {
+  const seen = [...new Set(feats.map(f => f.properties.amenity).filter(Boolean))];
+  $('legend').style.display = seen.length ? 'block' : 'none';
+  $('legend').replaceChildren(...seen.map(a => { const d = document.createElement('div'), i = document.createElement('i');
+    i.style.setProperty('--c', COLORS[a] || DEFAULT_C); d.append(i, a.replace(/_/g, ' ')); return d; }));
+}
+
+async function ask() {
+  const question = $('q').value.trim(); if (!question) return;
+  $('go').disabled = true; setStatus('Writing the query and running it…'); progress(true);
+  $('statbox').classList.add('hidden'); $('resbox').classList.add('hidden');
+  try {
+    const r = await fetch('/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, history:chat.slice(-3), location:useLoc ? myPos : null}) });
+    const d = await r.json();
+    if (!r.ok) { const det = d.detail || {}; $('sql').textContent = det.sql || ''; $('sqlbox').classList.toggle('hidden', !det.sql);
+      setStatus('Could not answer: ' + (det.error || 'unknown error'), true); return; }
+    addHistory(question);
+    chat = [...chat, { question, sql:d.sql }].slice(-3); showCtx(); last = d; $('dlbox').classList.remove('hidden');
+    $('sql').textContent = d.sql; $('sqlbox').classList.remove('hidden');
+    if (layer) map.removeLayer(layer);
+    const feats = d.geojson.features; let n = 0;
+    layer = L.geoJSON(d.geojson, {
+      pointToLayer:(f, ll) => L.marker(ll, { icon:L.divIcon({ className:'', iconSize:[16,16],
+        html:`<span class="pin" style="--c:${colorOf(f.properties)};--d:${Math.min(n++, 40) * 35}ms"></span>` }) }),
+      style:f => ({ color:colorOf(f.properties), weight:3, fillOpacity:.18 }),
+      onEachFeature:(f, l) => { const nm = f.properties.name; if (nm) { const el = document.createElement('b'); el.textContent = nm; l.bindPopup(el); } }
+    }).addTo(map);
+    if (feats.length) map.flyToBounds(layer.getBounds(), { padding:[50,50], maxZoom:15, duration:1.6 });
+    legend(feats);
+
+    const only = d.rows.length === 1 && !feats.length ? Object.values(d.rows[0]) : null;
+    if (only && typeof only[0] === 'number') {
+      $('statbox').classList.remove('hidden'); countUp($('statbox'), only[0]);
+      setStatus(Object.keys(d.rows[0])[0] + ' · ' + d.ms + ' ms');
+    } else setStatus(d.rows.length + ' result' + (d.rows.length === 1 ? '' : 's') + ' in ' + d.ms + ' ms');
+
+    if (d.attempts > 1) $('status').textContent += ' · auto-fixed after retry';
+    const items = []; layer.eachLayer(l => items.push(l));
+    $('results').replaceChildren(...items.slice(0, 100).map(l => {
+      const p = l.feature.properties, li = document.createElement('li'), dot = document.createElement('i');
+      li.tabIndex = 0; dot.style.setProperty('--c', colorOf(p)); li.append(dot, p.name || '(unnamed)');
+      const go = () => { map.flyTo(l.getLatLng ? l.getLatLng() : l.getBounds().getCenter(), 16, { duration:1.2 }); l.openPopup && l.openPopup(); };
+      li.onclick = go; li.onkeydown = e => { if (e.key === 'Enter') go(); }; return li;
+    }));
+    $('resbox').classList.toggle('hidden', !items.length);
+  } catch (e) { setStatus('Network error: ' + e.message, true); }
+  finally { $('go').disabled = false; progress(false); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+duckdb
+pandas
+sqlglot
+shapely
+pyproj
+python-dotenv
+google-genai
+osmnx
+geopandas

@@ -6,7 +6,7 @@ load_dotenv()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 _p = os.getenv("DB_PATH", "data/ranchi.duckdb")
 DB_PATH = _p if os.path.isabs(_p) else os.path.join(ROOT, _p)
-MAX_ROWS = 500
+MAX_ROWS = int(os.getenv("MAX_ROWS", "500"))
 TIMEOUT_S = 5
 
 def _connect():

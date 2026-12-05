@@ -21,7 +21,7 @@ Rules:
 - Never put geom_m in the final SELECT list.
 - Use only the tables above. Never modify data.
 - User may write Hindi, English or Hinglish. Interpret meaning, answer in SQL.
-- Add LIMIT 200 unless the question asks for a count.
+- Do NOT add a LIMIT unless the user asks for a specific number (e.g. 'nearest 5', 'top 3'). The server already caps results.
 """
 
 EXAMPLES = """

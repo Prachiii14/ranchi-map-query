@@ -9,6 +9,21 @@ DB_PATH = _p if os.path.isabs(_p) else os.path.join(ROOT, _p)
 MAX_ROWS = int(os.getenv("MAX_ROWS", "500"))
 TIMEOUT_S = 5
 
+def _ensure_spatial():
+    """On a fresh server the extension is not installed yet: install it once at start-up."""
+    c = duckdb.connect()
+    try:
+        try:
+            c.execute("LOAD spatial")
+        except Exception:
+            c.execute("INSTALL spatial")
+            c.execute("LOAD spatial")
+    finally:
+        c.close()
+
+_ensure_spatial()
+
+
 def _connect():
     con = duckdb.connect(DB_PATH, read_only=True)       # layer 1: DB opened read-only
     con.execute("LOAD spatial")

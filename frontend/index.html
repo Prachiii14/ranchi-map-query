@@ -53,6 +53,10 @@
   .ctx { cursor:pointer; background:var(--soft); }
   #dlbox { display:flex; gap:6px; align-items:center; font-size:12.5px; color:var(--muted); }
   .me { width:16px; height:16px; border-radius:50%; background:#2f6bff; border:3px solid #fff; box-shadow:0 0 0 6px rgba(47,107,255,.25), 0 2px 6px rgba(0,0,0,.3); }
+  #map.heat .leaflet-marker-pane { opacity:.4; transition:opacity .3s; }
+  .by { margin-top:auto; padding-top:10px; font-size:12.5px; color:var(--muted); }
+  .by a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .by a:hover { text-decoration:underline; }
   .hidden { display:none !important; }
 
   /* animated pins */
@@ -82,6 +86,7 @@
   </div>
   <div class="chips">
     <button class="chip" id="near" aria-pressed="false">📍 Use my location</button>
+    <button class="chip" id="heat" aria-pressed="false">🔥 Heatmap</button>
     <button class="chip ctx hidden" id="ctx" title="Click to forget earlier questions"></button>
   </div>
   <div class="chips" id="chips"></div>
@@ -91,10 +96,12 @@
   <div id="dlbox" class="hidden">Download: <button class="chip" id="dlg">GeoJSON</button><button class="chip" id="dlc">CSV</button></div>
   <div id="sqlbox" class="hidden"><h3>Generated SQL</h3><div class="sqlwrap"><pre id="sql"></pre><button id="copy">Copy</button></div></div>
   <div id="histbox" class="hidden"><h3>Recent questions</h3><div id="hist"></div></div>
+  <div class="by">Built by <b>Prachi Sinha</b> · <a href="https://www.linkedin.com/in/prachi-sinha-289abb283" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/Prachiii14" target="_blank" rel="noopener">GitHub</a></div>
 </aside>
 <div id="mapwrap"><div id="map"></div><div id="legend"></div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const EXAMPLES = ["Ranchi ke saare hospitals", "Schools within 1 km of a hospital", "Kitne ATM hain?",
@@ -108,6 +115,7 @@ const colorOf = p => COLORS[p.amenity] || DEFAULT_C;
 const map = L.map('map').setView([23.3441, 85.3096], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }).addTo(map);
 let layer, history = [], chat = [], useLoc = false, myPos = null, myMarker = null, last = null;
+let heatOn = false, heatLayer = null, circle = null;
 
 EXAMPLES.forEach(t => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => { $('q').value = t; ask(); }; $('chips').appendChild(b); });
 
@@ -154,6 +162,16 @@ $('dlc').onclick = () => {
   download('result.csv', '\ufeff' + lines.join('\n'), 'text/csv');
 };
 
+function renderHeat() {
+  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+  $('map').classList.toggle('heat', heatOn);
+  if (!heatOn || !layer) return;
+  const pts = [];
+  layer.eachLayer(l => { if (l.getLatLng) { const p = l.getLatLng(); pts.push([p.lat, p.lng, 1]); } });
+  if (pts.length) heatLayer = L.heatLayer(pts, { radius:30, blur:22, maxZoom:15 }).addTo(map);
+}
+$('heat').onclick = () => { heatOn = !heatOn; $('heat').setAttribute('aria-pressed', String(heatOn)); renderHeat(); };
+
 function setStatus(t, err) { $('status').textContent = t; $('status').classList.toggle('err', !!err); }
 $('copy').onclick = () => { navigator.clipboard.writeText($('sql').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1200); };
 $('go').onclick = ask;
@@ -198,7 +216,10 @@ async function ask() {
       onEachFeature:(f, l) => { const nm = f.properties.name; if (nm) { const el = document.createElement('b'); el.textContent = nm; l.bindPopup(el); } }
     }).addTo(map);
     if (feats.length) map.flyToBounds(layer.getBounds(), { padding:[50,50], maxZoom:15, duration:1.6 });
-    legend(feats);
+    legend(feats); renderHeat();
+    if (circle) { map.removeLayer(circle); circle = null; }
+    const rm = d.sql.match(/ST_DWithin\(\s*[^,]+,\s*ST_Point\([^)]*\)\s*,\s*([\d.]+)\s*\)/i);
+    if (useLoc && myPos && rm) circle = L.circle([myPos.lat, myPos.lng], { radius:+rm[1], color:'#2f6bff', weight:2, fillOpacity:.06, dashArray:'6 6' }).addTo(map);
 
     const only = d.rows.length === 1 && !feats.length ? Object.values(d.rows[0]) : null;
     if (only && typeof only[0] === 'number') {

@@ -1,7 +1,10 @@
 .env
-data/
+data/*
+!data/ranchi.duckdb
+!data/llm_cache.json
 __pycache__/
 *.pyc
 eval/results_*.json
 .venv/
+!data/llm_cache.json
 cache/

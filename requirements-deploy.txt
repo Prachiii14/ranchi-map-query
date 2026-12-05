@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+duckdb
+sqlglot
+pyproj
+python-dotenv
+google-genai

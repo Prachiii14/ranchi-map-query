@@ -1,10 +1,10 @@
 # Ranchi Map Query: ask a city's map in Hindi, English or Hinglish
 
-By [Prachi Sinha](https://www.linkedin.com/in/prachi-sinha-289abb283) · [GitHub](https://github.com/Prachiii14)
+By [Prachi Sinha](https://www.linkedin.com/in/prachi-sinha-289abb283) · [GitHub](https://github.com/Prachiii14) · [Instagram](https://www.instagram.com/__prachisinha/)
 
 ![Heatmap of hospitals in Ranchi](docs/heatmap.png)
 
-**Live demo:** YOUR-LIVE-LINK *(free hosting: the first load can take about a minute to wake up)*
+**Live demo:** https://ranchi-map-query.onrender.com *(free hosting: the first load can take about a minute to wake up)*
 
 Type a question like *"Hospital ke 500 m ke andar pharmacy dikhao"* and the answer appears on a map.
 An LLM writes spatial SQL, a guard validates it, a read-only database runs it, and the result is drawn on Leaflet.
@@ -70,8 +70,10 @@ uvicorn main:app --reload
 ```
 
 ## Deploy (Render, free plan)
-The repo includes `render.yaml`. On Render choose **New → Blueprint**, pick this repo and set the
-`GEMINI_API_KEY` secret. The 32 MB database file is part of the repo.
+Create a Python web service from this repo. Build command: `pip install -r requirements-deploy.txt`.
+Start command: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`.
+Set the environment variables `GEMINI_API_KEY`, `GEMINI_MODEL` and `PYTHON_VERSION`.
+The 32 MB database file is part of the repo. A `render.yaml` blueprint is included as well.
 
 ## Project layout
 ```
@@ -82,10 +84,11 @@ eval/      questions.jsonl · questions_hard.jsonl · run_eval.py
 ```
 
 ## Built by
-**Prachi Sinha**, Software Engineer (Python, Django, GIS and geospatial).
+**Prachi Sinha**, Software Engineer (Python, Django, GIS and geospatial), Ranchi, Jharkhand.
 
 - LinkedIn: https://www.linkedin.com/in/prachi-sinha-289abb283
 - GitHub: https://github.com/Prachiii14
+- Instagram: https://www.instagram.com/__prachisinha/
 
 Feedback and opportunities are welcome.
 

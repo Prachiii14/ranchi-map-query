@@ -4,6 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ranchi Map Query</title>
+<meta name="description" content="Ranchi Map Query: ask a city's map in Hindi, English or Hinglish. Natural language to spatial SQL. Built by Prachi Sinha, Software Engineer (Python, GIS), Ranchi.">
+<meta name="author" content="Prachi Sinha">
+<link rel="author" href="https://www.linkedin.com/in/prachi-sinha-289abb283">
+<meta property="og:title" content="Ranchi Map Query">
+<meta property="og:description" content="Ask Ranchi's map in Hindi, English or Hinglish.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ranchi-map-query.onrender.com/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Ranchi Map Query",
+  "url": "https://ranchi-map-query.onrender.com/",
+  "applicationCategory": "UtilitiesApplication",
+  "description": "Ask a city's map in Hindi, English or Hinglish. Natural language to spatial SQL over OpenStreetMap data for Ranchi.",
+  "author": {
+    "@type": "Person",
+    "name": "Prachi Sinha",
+    "jobTitle": "Software Engineer",
+    "address": { "@type": "PostalAddress", "addressLocality": "Ranchi", "addressRegion": "Jharkhand", "addressCountry": "IN" },
+    "url": "https://github.com/Prachiii14",
+    "sameAs": [
+      "https://www.linkedin.com/in/prachi-sinha-289abb283",
+      "https://github.com/Prachiii14",
+      "https://www.instagram.com/__prachisinha/"
+    ]
+  }
+}
+</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root { --bg:#f6f7f4; --ink:#1d2a24; --muted:#5d6b64; --line:#d5dad4; --accent:#1f6f54; --soft:#e6efe9; --code:#ffffff; }
@@ -55,7 +84,7 @@
   .me { width:16px; height:16px; border-radius:50%; background:#2f6bff; border:3px solid #fff; box-shadow:0 0 0 6px rgba(47,107,255,.25), 0 2px 6px rgba(0,0,0,.3); }
   #map.heat .leaflet-marker-pane { opacity:.4; transition:opacity .3s; }
   .by { margin-top:auto; padding-top:10px; font-size:12.5px; color:var(--muted); }
-  .by a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .by a { display:block; margin-top:3px; color:var(--accent); text-decoration:none; font-weight:600; word-break:break-all; }
   .by a:hover { text-decoration:underline; }
   .hidden { display:none !important; }
 
@@ -96,7 +125,11 @@
   <div id="dlbox" class="hidden">Download: <button class="chip" id="dlg">GeoJSON</button><button class="chip" id="dlc">CSV</button></div>
   <div id="sqlbox" class="hidden"><h3>Generated SQL</h3><div class="sqlwrap"><pre id="sql"></pre><button id="copy">Copy</button></div></div>
   <div id="histbox" class="hidden"><h3>Recent questions</h3><div id="hist"></div></div>
-  <div class="by">Built by <b>Prachi Sinha</b> · <a href="https://www.linkedin.com/in/prachi-sinha-289abb283" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/Prachiii14" target="_blank" rel="noopener">GitHub</a></div>
+  <div class="by">Built by <b>Prachi Sinha</b>, Software Engineer (Python, GIS), Ranchi.
+    <a href="https://www.linkedin.com/in/prachi-sinha-289abb283" target="_blank" rel="noopener me">linkedin.com/in/prachi-sinha-289abb283</a>
+    <a href="https://github.com/Prachiii14" target="_blank" rel="noopener me">github.com/Prachiii14</a>
+    <a href="https://www.instagram.com/__prachisinha/" target="_blank" rel="noopener me">instagram.com/__prachisinha</a>
+  </div>
 </aside>
 <div id="mapwrap"><div id="map"></div><div id="legend"></div></div>
 

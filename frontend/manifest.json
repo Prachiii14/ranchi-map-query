@@ -1,0 +1,12 @@
+{
+  "name": "Ranchi Map Query",
+  "short_name": "Ranchi Map",
+  "description": "Ask Ranchi's map in Hindi, English or Hinglish.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f4",
+  "theme_color": "#1f6f54",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

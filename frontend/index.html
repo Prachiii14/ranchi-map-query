@@ -293,7 +293,7 @@ async function ask() {
   $('go').disabled = true; setStatus('Writing the query and running it…'); progress(true);
   $('statbox').classList.add('hidden'); $('resbox').classList.add('hidden');
   try {
-    const r = await fetch('/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, history:chat.slice(-3), location:useLoc ? myPos : null}) });
+    const r = await fetch('/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, history:chat.slice(-3), location:useLoc ? myPos : null, city:window.CITY || 'ranchi'}) });
     const d = await r.json();
     if (!r.ok) { const det = d.detail || {}; $('sql').textContent = det.sql || ''; $('sqlbox').classList.toggle('hidden', !det.sql);
       setStatus('Could not answer: ' + (det.error || 'unknown error'), true); openHalf(); return; }
@@ -335,5 +335,6 @@ async function ask() {
 }
 </script>
 <script src="extras.js"></script>
+<script src="cities.js"></script>
 </body>
 </html>

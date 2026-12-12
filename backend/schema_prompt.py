@@ -60,12 +60,14 @@ def build_context(history=None, loc=None) -> str:
     return ("\n".join(parts) + "\n") if parts else ""
 
 
-def build_prompt(question: str, context: str = "") -> str:
-    return f"{SCHEMA}\n{RULES}\nExamples:\n{EXAMPLES}\n{context}\nQ: {question}\nSQL:"
+def build_prompt(question: str, context: str = "", city: str = "Ranchi") -> str:
+    schema = SCHEMA.replace("Ranchi", city)
+    return f"{schema}\n{RULES}\nExamples:\n{EXAMPLES}\n{context}\nQ: {question}\nSQL:"
 
 
-def build_fix_prompt(question: str, bad_sql: str, error: str, context: str = "") -> str:
-    return (f"{SCHEMA}\n{RULES}\n{context}\n"
+def build_fix_prompt(question: str, bad_sql: str, error: str, context: str = "", city: str = "Ranchi") -> str:
+    schema = SCHEMA.replace("Ranchi", city)
+    return (f"{schema}\n{RULES}\n{context}\n"
             f"The user asked: {question}\n"
             f"You wrote this SQL:\n{bad_sql}\n"
             f"It failed with this error:\n{error}\n"

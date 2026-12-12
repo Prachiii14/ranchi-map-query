@@ -7,6 +7,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from pipeline import run_with_retry, PipelineError
+from db import available_cities
 
 RETRIES = int(os.getenv("SQL_RETRIES", "1"))
 RATE_PER_MIN = int(os.getenv("RATE_PER_MIN", "8"))   # questions per minute per visitor
@@ -16,7 +17,7 @@ _day = {"d": None, "n": 0}
 
 
 def _limit(request: Request):
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+    ip = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "?")
     now, q = time.time(), _hits[ip]
     while q and now - q[0] > 60:
         q.popleft()
@@ -49,11 +50,17 @@ class Ask(BaseModel):
     question: str = Field(max_length=300)
     history: list[Turn] = []
     location: Optional[Loc] = None
+    city: str = Field(default="ranchi", max_length=40)
 
 
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/cities")
+def cities():
+    return available_cities()
 
 
 @app.post("/ask")
@@ -63,7 +70,8 @@ def ask(body: Ask, request: Request):
     try:
         res = run_with_retry(body.question, retries=RETRIES,
                              history=[t.model_dump() for t in body.history],
-                             location=body.location.model_dump() if body.location else None)
+                             location=body.location.model_dump() if body.location else None,
+                             city=body.city)
     except PipelineError as e:
         print("FAILED:", e.message, "| SQL:", e.sql)
         raise HTTPException(e.status, {"error": e.message, "sql": e.sql})

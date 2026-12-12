@@ -1,6 +1,8 @@
 .env
 data/*
 !data/ranchi.duckdb
+!data/jamshedpur.duckdb
+!data/dhanbad.duckdb
 !data/llm_cache.json
 __pycache__/
 *.pyc

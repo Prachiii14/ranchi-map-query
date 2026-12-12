@@ -1,13 +1,30 @@
-import os, threading
+import os, threading, json
 import duckdb
 from dotenv import load_dotenv
 
 load_dotenv()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 _p = os.getenv("DB_PATH", "data/ranchi.duckdb")
-DB_PATH = _p if os.path.isabs(_p) else os.path.join(ROOT, _p)
+RANCHI_PATH = _p if os.path.isabs(_p) else os.path.join(ROOT, _p)
 MAX_ROWS = int(os.getenv("MAX_ROWS", "500"))
 TIMEOUT_S = 5
+
+# key -> label and map centre. Each city has its own file: data/<key>.duckdb (Ranchi uses DB_PATH).
+CITIES = {
+    "ranchi": {"label": "Ranchi", "center": [23.3441, 85.3096]},
+    "jamshedpur": {"label": "Jamshedpur", "center": [22.8046, 86.2029]},
+    "dhanbad": {"label": "Dhanbad", "center": [23.7957, 86.4304]},
+}
+
+
+def city_path(key: str) -> str:
+    return RANCHI_PATH if key == "ranchi" else os.path.join(ROOT, "data", f"{key}.duckdb")
+
+
+def available_cities():
+    """Only the cities whose database file exists on this server."""
+    return [{"key": k, **v} for k, v in CITIES.items() if os.path.exists(city_path(k))]
+
 
 def _ensure_spatial():
     """On a fresh server the extension is not installed yet: install it once at start-up."""
@@ -24,16 +41,19 @@ def _ensure_spatial():
 _ensure_spatial()
 
 
-def _connect():
-    con = duckdb.connect(DB_PATH, read_only=True)       # layer 1: DB opened read-only
+def _connect(city: str):
+    if city not in CITIES:
+        raise ValueError(f"Unknown city: {city}")
+    con = duckdb.connect(city_path(city), read_only=True)   # layer 1: DB opened read-only
     con.execute("LOAD spatial")
-    con.execute("SET enable_external_access=false")      # layer 2: no file/network access from SQL
+    con.execute("SET enable_external_access=false")          # layer 2: no file/network access from SQL
     return con
 
-def run_query(sql: str):
+
+def run_query(sql: str, city: str = "ranchi"):
     """Returns (rows as dicts, GeoJSON FeatureCollection)."""
-    con = _connect()
-    timer = threading.Timer(TIMEOUT_S, con.interrupt)    # layer 3: timeout
+    con = _connect(city)
+    timer = threading.Timer(TIMEOUT_S, con.interrupt)        # layer 3: timeout
     timer.start()
     try:
         desc = con.execute(f"DESCRIBE SELECT * FROM ({sql}) q").fetchall()
@@ -55,7 +75,6 @@ def run_query(sql: str):
     finally:
         timer.cancel()
         con.close()
-    import json
     rows, feats = [], []
     for r in raw:
         rec = dict(zip(names, r))

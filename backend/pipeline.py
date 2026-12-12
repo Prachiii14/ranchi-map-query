@@ -3,6 +3,7 @@ import hashlib, json, os, re, threading, time
 from dotenv import load_dotenv
 from google import genai
 from pyproj import Transformer
+from db import run_query, CITIES
 
 from schema_prompt import build_prompt, build_fix_prompt, build_context
 from sql_guard import clean, validate, UnsafeSQL
@@ -64,22 +65,25 @@ def _llm(prompt: str) -> str:
             raise PipelineError(f"Gemini error: {msg[:300]}", status=502)
 
 
-def generate_sql(question: str, context: str = "") -> str:
-    return _llm(build_prompt(question, context))
+def generate_sql(question: str, context: str = "", city: str = "Ranchi") -> str:
+    return _llm(build_prompt(question, context, city))
 
 
-def run_with_retry(question: str, retries: int = 1, history=None, location=None):
+def run_with_retry(question: str, retries: int = 1, history=None, location=None, city: str = "ranchi"):
     """Returns dict(sql, rows, geojson, attempts). Raises PipelineError."""
+    if city not in CITIES:
+        raise PipelineError("Unknown city", status=400)
+    label = CITIES[city]["label"]
     loc = None
     if location:
         x, y = _T.transform(location["lng"], location["lat"])
         loc = {**location, "x": round(x, 1), "y": round(y, 1)}
     hist = [{"question": h["question"][:300], "sql": h["sql"][:1500]} for h in (history or [])[-3:]]
     context = build_context(hist, loc)
-    sql = generate_sql(question, context)
+    sql = generate_sql(question, context, label)
     for i in range(retries + 1):
         try:
-            rows, geojson = run_query(validate(sql))
+            rows, geojson = run_query(validate(sql), city)
             return {"sql": sql, "rows": rows, "geojson": geojson, "attempts": i + 1}
         except PipelineError:
             raise
@@ -88,4 +92,4 @@ def run_with_retry(question: str, retries: int = 1, history=None, location=None)
             status = 400 if isinstance(e, UnsafeSQL) else 422
             if i == retries:
                 raise PipelineError(err, sql=sql, status=status, attempts=i + 1)
-            sql = _llm(build_fix_prompt(question, sql, err, context))
+            sql = _llm(build_fix_prompt(question, sql, err, context, label))
